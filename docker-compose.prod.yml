@@ -44,12 +44,12 @@ x-backend-env: &backend-env
   TRUSTED_PROXY_HOPS: "2"
   STORAGE_LOCAL_PATH: /app/data/attachments
 
-# migrate, backend, celery-worker and celery-beat all build this one image:
-# they share the build context and the image name, so only the first build does
-# any work and the other three are cache hits.
+# migrate, backend, celery-worker and celery-beat all build this one context.
+# No `image:` next to `build:`: podman-compose pulls an image named by `image:`
+# instead of building it, so the derived name compose gives each service is what
+# gets built. The shared context means only the first build does any work.
 x-backend-base: &backend-base
   build: ./backend
-  image: securo-backend:litepod
   # Some podman-compose setups start containers in / instead of the image's
   # WORKDIR, and migrate then cannot find alembic.ini.
   working_dir: /app
@@ -118,7 +118,6 @@ services:
 
   frontend:
     build: ./frontend
-    image: securo-frontend:litepod
     expose:
       - "8080"
     environment:
