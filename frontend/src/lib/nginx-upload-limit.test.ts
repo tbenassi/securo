@@ -72,13 +72,14 @@ describe('configurable nginx upload limit (#1259)', () => {
     expect(envsh).toContain('export NGINX_CLIENT_MAX_BODY_SIZE')
   })
 
-  it('passes NGINX_CLIENT_MAX_BODY_SIZE through docker-compose.prod.yml with a 30m default', () => {
+  it('passes NGINX_CLIENT_MAX_BODY_SIZE through docker-compose.prod.yml at 30m', () => {
+    // The prod compose is the LitePod file, which writes literals instead of
+    // ${NGINX_CLIENT_MAX_BODY_SIZE:-30m}: LitePod passes an unset default
+    // through as text.
     const composeProd = readRepoFile('docker-compose.prod.yml')
     const frontendBlock = composeProd.match(/^ {2}frontend:\r?\n([\s\S]*?)(?=^ {2}\w|(?![\s\S]))/m)
     expect(frontendBlock, 'frontend service block not found in docker-compose.prod.yml').not.toBeNull()
-    expect(frontendBlock![1]).toMatch(
-      /^\s+NGINX_CLIENT_MAX_BODY_SIZE:\s*\$\{NGINX_CLIENT_MAX_BODY_SIZE:-30m\}\s*$/m,
-    )
+    expect(frontendBlock![1]).toMatch(/^\s+NGINX_CLIENT_MAX_BODY_SIZE:\s*30m\s*$/m)
   })
 
   it('wires frontend.clientMaxBodySize (default 30m when empty) in the Helm chart', () => {

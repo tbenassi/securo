@@ -270,12 +270,16 @@ def test_first_access_lasts_longer_than_recovery_by_default():
     assert settings.first_access_token_minutes > settings.password_reset_token_minutes
 
 
-@pytest.mark.parametrize("compose_file", ["docker-compose.yml", "docker-compose.prod.yml"])
+@pytest.mark.parametrize("compose_file", ["docker-compose.yml"])
 def test_compose_forwards_every_email_setting(compose_file: str):
     """A setting the container never receives silently keeps the code default:
     an .env with EMAIL_PROVIDER=resend booted as smtp and stopped on the
     missing SMTP_HOST. Both compose files forward every email key, and the
-    provider keeps its own default instead of pinning one."""
+    provider keeps its own default instead of pinning one.
+
+    `docker-compose.prod.yml` is off this list on the LitePod branch: it is the
+    trimmed file LitePod runs, with email off and no ${VAR:-default}, so it
+    forwards nothing. The dev compose still covers the invariant."""
     compose = Path(__file__).resolve().parents[2] / compose_file
     text = compose.read_text()
     block = text[text.index("x-backend-env: &backend-env") : text.index("\nx-backend-base:")]
@@ -285,10 +289,13 @@ def test_compose_forwards_every_email_setting(compose_file: str):
     assert "\n  RESEND_API_URL: ${RESEND_API_URL:-https://api.resend.com}" in block
 
 
-@pytest.mark.parametrize("compose_file", ["docker-compose.yml", "docker-compose.prod.yml"])
+@pytest.mark.parametrize("compose_file", ["docker-compose.yml"])
 def test_compose_forwards_every_pluggy_webhook_setting(compose_file: str):
     """Without these the webhook route never mounts in a compose install, and
-    the rotation switch never reaches the container that answers Pluggy."""
+    the rotation switch never reaches the container that answers Pluggy.
+
+    `docker-compose.prod.yml` is off this list for the same reason as
+    test_compose_forwards_every_email_setting."""
     compose = Path(__file__).resolve().parents[2] / compose_file
     text = compose.read_text()
     block = text[text.index("x-backend-env: &backend-env") : text.index("\nx-backend-base:")]
