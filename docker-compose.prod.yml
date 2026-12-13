@@ -44,14 +44,14 @@ x-backend-env: &backend-env
   TRUSTED_PROXY_HOPS: "2"
   STORAGE_LOCAL_PATH: /app/data/attachments
 
-# migrate, backend, celery-worker and celery-beat all build this one context.
+# backend, celery-worker and celery-beat all build this one context.
 # No `image:` next to `build:`: podman-compose pulls an image named by `image:`
 # instead of building it, so the derived name compose gives each service is what
 # gets built. The shared context means only the first build does any work.
 x-backend-base: &backend-base
   build: ./backend
   # Some podman-compose setups start containers in / instead of the image's
-  # WORKDIR, and migrate then cannot find alembic.ini.
+  # WORKDIR, and alembic then cannot find alembic.ini.
   working_dir: /app
   environment: *backend-env
   volumes:
@@ -88,26 +88,14 @@ services:
       timeout: 3s
       retries: 5
 
-  # One-shot migration job. Everything that touches the schema waits for it to
-  # exit 0, so a failed migration stops the stack instead of serving a
-  # half-migrated database.
-  migrate:
-    <<: *backend-base
-    restart: "no"
-    entrypoint: ["alembic"]
-    command: upgrade head
-    # The anchor's dependency list is restated: YAML merges are shallow, and
-    # migrate must not wait on itself.
-    depends_on:
-      db: { condition: service_healthy }
-      redis: { condition: service_healthy }
-
+  # No one-shot migration service: podman-compose turns every depends_on into a
+  # podman --requires, and podman cannot start containers that require an exited
+  # one, so a migrate service blocks the backlog, celery and frontend forever.
   backend:
     <<: *backend-base
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
-      migrate: { condition: service_completed_successfully }
     healthcheck:
       # CMD-SHELL: podman-compose word-splits a CMD list, and the Python line
       # then fails as a sh syntax error, so the backend never turns healthy.
@@ -116,7 +104,7 @@ services:
       timeout: 6s
       start_period: 30s
       retries: 12
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
 
   frontend:
     build: ./frontend
@@ -132,11 +120,11 @@ services:
   celery-worker:
     <<: *backend-base
     # Two workers, not one per CPU: mint has 16 GB shared with the rest of the
-    # stack.
+    # stack. Waits on the backend so the schema is migrated before it starts.
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
-      migrate: { condition: service_completed_successfully }
+      backend: { condition: service_healthy }
     command: celery -A app.worker worker --loglevel=info --concurrency=2
 
   celery-beat:
@@ -144,7 +132,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
-      migrate: { condition: service_completed_successfully }
+      backend: { condition: service_healthy }
     command: celery -A app.worker beat --loglevel=info
 
 volumes:
