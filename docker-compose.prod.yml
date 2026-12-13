@@ -109,7 +109,9 @@ services:
       redis: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      # CMD-SHELL: podman-compose word-splits a CMD list, and the Python line
+      # then fails as a sh syntax error, so the backend never turns healthy.
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)\""]
       interval: 5s
       timeout: 6s
       start_period: 30s
