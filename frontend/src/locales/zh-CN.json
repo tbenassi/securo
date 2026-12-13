@@ -1400,6 +1400,11 @@
     "dueIn": "{{count}} 天后到期",
     "dueToday": "今日到期",
     "overdue": "已逾期",
+    "billPaid": "已还清",
+    "billPaidOn": "已于 {{date}} 还款 {{amount}}",
+    "billProcessing": "还款处理中",
+    "billPartlyPaid": "已还 {{paid}}，剩余 {{remaining}}",
+    "billRemaining": "剩余 {{amount}}",
     "cycleMissing": "设置账期",
     "cycleMissingHint": "填写账单日和还款日，即可开启账期筛选、还款提醒和账单视图。",
     "ccSettingsHint": "这些字段为可选项，填写后可开启账期筛选、还款提醒，并将消费自动归入对应账单。",
@@ -1415,7 +1420,7 @@
     "syncDone": "同步完成",
     "syncRateLimited": "已达到银行每日同步次数上限，未获取到新数据，请稍后再试。",
     "syncPartial": "部分账户已更新，其余账户已达到银行每日上限，稍后将自动重试。",
-    "syncTimedOut": "同步等待响应超时，但可能仍在后台完成——请稍后刷新查看。",
+    "syncTimedOut": "同步等待响应超时，但可能仍在后台完成，请稍后刷新查看。",
     "syncError": "同步失败",
     "syncFailure": {
       "failedAt": "上次同步失败于 {{when}}。",
@@ -1540,7 +1545,17 @@
     "disconnectAlsoDelete": "同时删除账户和交易记录",
     "disconnectedKept": "已断开银行连接，账户和历史记录已保留。",
     "removeConnection": "移除连接",
-    "connectionDisconnected": "已断开连接，重新连接即可恢复同步"
+    "connectionDisconnected": "已断开连接，重新连接即可恢复同步",
+    "connectionReconnected": "此连接在同步期间已重新连接。请重试同步。",
+    "jointAccount": "联名账户",
+    "jointSecondaryFeed": "联名 · 备用同步源",
+    "pendingLinkCandidateTitle": "检测到可能的联名账户",
+    "pendingLinkCandidateDesc": "此连接发现一个与“{{account}}”匹配的账户（已通过 {{connection}} 同步）。是否将其关联为同一个联名账户，或保持独立？",
+    "pendingLinkCandidateDescNoConnection": "此连接发现一个与“{{account}}”匹配的账户。是否将其关联为同一个联名账户，或保持独立？",
+    "confirmJointAccount": "关联为联名账户",
+    "keepSeparateAccount": "保持独立",
+    "jointAccountConfirmed": "已将账户关联为联名账户",
+    "jointAccountKeptSeparate": "已保持为独立账户"
   },
   "loans": {
     "title": "贷款合同",
@@ -2407,6 +2422,8 @@
     "colAvgPrice": "均价",
     "colCurrentPrice": "现价",
     "colReturn": "收益",
+    "colTotalReturn": "总收益",
+    "unrealized": "未实现",
     "colBalance": "总计",
     "colPortfolioPct": "占比",
     "colDates": "持有期间",
@@ -2601,6 +2618,7 @@
     "benchmarkNoResults": "未找到匹配的基准指数。",
     "changeBenchmark": "更换基准指数",
     "portfolioReturn": "投资组合税前收益",
+    "performanceValuationCoverage": "估值从 {{date}} 开始观测。此前的投资组合数值可能不完整。",
     "benchmarkReturn": "基准指数收益",
     "excessReturn": "超额收益",
     "performanceNoData": "该时间段内的投资组合历史数据不足。",
@@ -3878,8 +3896,8 @@
         "instructions": "新的说明：{{instructions}}"
       },
       "stale": "已过期",
-      "staleTargets": "{{count}} 项目标资产已不存在 — 请请求新的提议",
-      "staleTargetsPartial": "已更新 {{updated}} 项资产，但 {{missing}} 项目标资产已不存在 — 请请求新的提议",
+      "staleTargets": "{{count}} 项目标资产已不存在，请请求新的提议",
+      "staleTargetsPartial": "已更新 {{updated}} 项资产，但 {{missing}} 项目标资产已不存在，请请求新的提议",
       "yes": "是",
       "no": "否",
       "favorite": "收藏",
@@ -4735,7 +4753,8 @@
       "connections": "连接",
       "codeNote": "安装前会展示它可能访问的网络目标和工作区权限，确认后才会运行。",
       "workspaces": "适用工作区",
-      "anyWorkspace": "个人与企业"
+      "anyWorkspace": "个人与企业",
+      "newerNeedsSecuro": "版本 {{version}} 需要 Securo {{securo}} 或更高版本。"
     },
     "installedFailed": "无法加载已安装的插件。",
     "planRecordOnly": {
@@ -4969,7 +4988,8 @@
     "distribution": {
       "title": "支出分布",
       "hint": "按分类展示本月资金去向。",
-      "total": "总支出"
+      "total": "总支出",
+      "other": "其他"
     },
     "monthResult": {
       "title": "本月结余",
