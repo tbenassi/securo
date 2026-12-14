@@ -124,3 +124,43 @@ Paths are under `frontend/src/`.
   - Plugins `plugins.tsx`, `plugin-detail.tsx` (`components/plugin-*.tsx`); agents `agents-list.tsx`, `agent-detail.tsx`, `agent-connections.tsx` (`components/agents/`, streaming `lib/agents-stream.ts`).
   - Auth `login.tsx`, `register.tsx`, `setup.tsx` (first run), `oidc-callback.tsx`.
 - **First sign-in** (ADR 0072): the conversation `components/onboarding-conversation.tsx`, then the first steps on the dashboard `components/getting-started-card.tsx` (order in `lib/getting-started.ts`). The older sidebar tour `components/onboarding-tour.tsx` (targets marked with `data-tour="..."`) still runs for accounts that confirmed their first access before the conversation existed.
+
+## Deploying this fork
+
+This fork runs as the LitePod app `securo` on mint (192.168.0.20). Feature work is ordinary upstream
+work; this section is the only fork-specific part. Lab context lives in the `home-lab` repo
+(`HOME_LAB_DOCS.md`, `app_server/DIRECTORY.md`, `docs/litepod-mcp-runbook.md`).
+
+- **Source:** `https://github.com/tbenassi/securo.git`, branch **`litepod`**, compose file
+  `docker-compose.prod.yml` at the repo root, public service `frontend`, container port 8080.
+- **Address:** `http://securo.lab` through LitePod's own Caddy, LAN only. No public host exists and
+  none should be added: the data is financial.
+- **Deploy:** commit, `git push origin litepod`, then redeploy in the LitePod UI or through the
+  LitePod MCP (`exec` with `action: redeploy`, then `get` with `resource: wait_deployment`). Nothing
+  deploys on push: `auto_deploy` is off. Expect 4-5 minutes, most of it the frontend build.
+- **Branches:** `litepod` is what deploys and owns `docker-compose.prod.yml`. `main` is kept
+  identical to `securo-finance/securo`; take an upstream release with `git merge --ff-only
+  upstream/main` on `main`, then merge `main` into `litepod`.
+- **Verification:** app status `running`, `http://securo.lab/` returns 200, and
+  `curl -sS http://securo.lab/api/info` reports `agents`, `document_ai`, `voice_input` and `plugins`
+  as `false`.
+
+`docker-compose.prod.yml` must stay inside the LitePod allowlist, and Podman's compose provider is
+`podman-compose`, not Docker Compose. Keep all of the following:
+
+- Named volumes only, declared under top-level `volumes:`. No host paths, bind mounts,
+  `container_name`, `ports`, `networks`, `env_file`, `secrets`, `x-podman*` or profiles. `expose:`
+  the web port.
+- No `image:` next to `build:`: `podman-compose` pulls the named image instead of building it.
+- Healthchecks use `CMD-SHELL` with one string. A `CMD` list is word-split by `podman-compose` and
+  fails as a shell syntax error; the backend healthcheck gates `frontend` and celery.
+- No one-shot service in `depends_on`: Podman cannot start containers that depend on an exited one.
+  Migrations run in the backend instead (`alembic upgrade head && uvicorn ...`).
+- Literal defaults, never `${VAR:-default}`: LitePod passes the default text through literally when
+  the variable is unset.
+
+Secrets and data: `POSTGRES_PASSWORD` and `SECRET_KEY` are set in the LitePod UI, never committed,
+and never read back through the LitePod MCP (`get` with `resource: environment` returns them in
+cleartext). `pgdata` is the financial database: never use the UI's "Remove runtime", which runs
+`down --volumes`, and never delete that volume. `SECRET_KEY` encrypts stored data, so rotating it
+after any data exists loses that data.
