@@ -43,6 +43,9 @@ x-backend-env: &backend-env
   # frontend's nginx. Rate limiting needs both hops to key by the real client.
   TRUSTED_PROXY_HOPS: "2"
   STORAGE_LOCAL_PATH: /app/data/attachments
+  # Turns on the agents module, and with it document AI, voice input and the
+  # category fallback. Each workspace still needs its own LLM connection.
+  AGENTS_ENABLED: "true"
 
 # backend, celery-worker and celery-beat all build this one context.
 # No `image:` next to `build:`: podman-compose pulls an image named by `image:`
