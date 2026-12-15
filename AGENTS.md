@@ -142,8 +142,8 @@ work; this section is the only fork-specific part. Lab context lives in the `hom
   identical to `securo-finance/securo`; take an upstream release with `git merge --ff-only
   upstream/main` on `main`, then merge `main` into `litepod`.
 - **Verification:** app status `running`, `http://securo.lab/` returns 200, and
-  `curl -sS http://securo.lab/api/info` reports `agents`, `document_ai`, `voice_input` and `plugins`
-  as `false`.
+  `curl -sS http://securo.lab/api/info` reports `agents`, `document_ai`, `voice_input` and
+  `category_fallback` as `true` and `plugins` as `false`.
 
 `docker-compose.prod.yml` must stay inside the LitePod allowlist, and Podman's compose provider is
 `podman-compose`, not Docker Compose. Keep all of the following:
