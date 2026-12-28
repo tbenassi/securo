@@ -44,6 +44,8 @@ x-backend-env: &backend-env
   OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
   OIDC_AUTO_REGISTER: ${OIDC_AUTO_REGISTER}
   OIDC_EXISTING_USER_LINK_MODE: ${OIDC_EXISTING_USER_LINK_MODE}
+  # false leaves Authelia as the only way in. Set true to get password login back.
+  LOCAL_AUTH_ENABLED: ${LOCAL_AUTH_ENABLED}
   # Quoted: an unquoted `off` is a YAML boolean, and podman-compose would then
   # pass "False" to Postgres and to the backend.
   DB_JIT: "off"
