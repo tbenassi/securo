@@ -5,7 +5,7 @@
 # Caddy, so nothing is published on the host.
 #
 # Differences from the upstream file, all forced by LitePod (see
-# home-lab/docs/litepod-mcp-runbook.md and
+# home-lab/docs/runbook/litepod-mcp.md and
 # home-lab/app_server/litepod/hostnet-patch/README.md):
 #   - built from this fork's source instead of pulling the ghcr.io images, so a
 #     push to the fork changes what runs;
@@ -14,11 +14,13 @@
 #     networks, no traefik labels;
 #   - no ${VAR:-default}: LitePod passes the default through literally when the
 #     variable is unset, so every literal default is written out here;
-#   - agents, plugins, bank sync and email stay off, so their variables,
-#     the mcp-server / plugins-runner / plugins-egress services (the last two
-#     also use cap_drop, security_opt and pids_limit, which LitePod's compose
-#     allowlist refuses) and the agent volumes are gone with them. Every setting
-#     the app keeps has a default in backend/app/core/config.py.
+#   - agents are on, so mcp-server always runs, with no Compose profile. Its
+#     port is not published, so external MCP clients cannot connect and the URL
+#     shown under "External MCP access" does not work here;
+#   - plugins, bank sync and email stay off, so their variables and the
+#     plugins-runner / plugins-egress services (they use cap_drop, security_opt
+#     and pids_limit, which LitePod's compose allowlist refuses) are gone.
+#     Every setting the app keeps has a default in backend/app/core/config.py.
 #
 # POSTGRES_PASSWORD is interpolated into DATABASE_URL, so keep it URL-safe
 # (openssl rand -hex 24). SECRET_KEY (openssl rand -hex 32) encrypts stored
@@ -57,7 +59,7 @@ x-backend-env: &backend-env
   # category fallback. Each workspace still needs its own LLM connection.
   AGENTS_ENABLED: "true"
 
-# backend, celery-worker and celery-beat all build this one context.
+# backend, mcp-server, celery-worker and celery-beat all build this one context.
 # No `image:` next to `build:`: podman-compose pulls an image named by `image:`
 # instead of building it, so the derived name compose gives each service is what
 # gets built. The shared context means only the first build does any work.
@@ -71,6 +73,8 @@ x-backend-base: &backend-base
     - attachments:/app/data/attachments
     # Managed and scheduled backup ZIPs land here.
     - backups:/app/data/backups
+    - agent_knowledge:/app/data/agent_knowledge
+    - agent_embedding_models:/app/data/embedding_models
   restart: unless-stopped
 
 services:
@@ -130,6 +134,16 @@ services:
       backend: { condition: service_healthy }
     restart: unless-stopped
 
+  # The agents' data tools. The backend reaches it at http://mcp-server:8765/mcp;
+  # without it an agent can only open pages.
+  mcp-server:
+    <<: *backend-base
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      backend: { condition: service_healthy }
+    command: uvicorn mcp_server.main:app --host 0.0.0.0 --port 8765
+
   celery-worker:
     <<: *backend-base
     # Two workers, not one per CPU: mint has 16 GB shared with the rest of the
@@ -152,3 +166,5 @@ volumes:
   pgdata:
   attachments:
   backups:
+  agent_knowledge:
+  agent_embedding_models:
