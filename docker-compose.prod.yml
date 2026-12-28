@@ -14,7 +14,7 @@
 #     networks, no traefik labels;
 #   - no ${VAR:-default}: LitePod passes the default through literally when the
 #     variable is unset, so every literal default is written out here;
-#   - agents, plugins, bank sync, email and OIDC stay off, so their variables,
+#   - agents, plugins, bank sync and email stay off, so their variables,
 #     the mcp-server / plugins-runner / plugins-egress services (the last two
 #     also use cap_drop, security_opt and pids_limit, which LitePod's compose
 #     allowlist refuses) and the agent volumes are gone with them. Every setting
@@ -25,7 +25,7 @@
 # data: back it up, losing it loses the data.
 #
 # Runtime variables, all set in the LitePod UI: POSTGRES_PASSWORD, SECRET_KEY,
-# REQUIRE_SECRET_KEY, FRONTEND_URL, DEBUG.
+# REQUIRE_SECRET_KEY, FRONTEND_URL, DEBUG, and the OIDC_* variables below.
 
 x-backend-env: &backend-env
   DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD}@db:5432/securo
@@ -36,6 +36,14 @@ x-backend-env: &backend-env
   REQUIRE_SECRET_KEY: ${REQUIRE_SECRET_KEY}
   DEBUG: ${DEBUG}
   FRONTEND_URL: ${FRONTEND_URL}
+  # OIDC sign-in through Authelia. No auto-register: it only links accounts that already exist.
+  OIDC_ENABLED: ${OIDC_ENABLED}
+  OIDC_PROVIDER_NAME: ${OIDC_PROVIDER_NAME}
+  OIDC_DISCOVERY_URL: ${OIDC_DISCOVERY_URL}
+  OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+  OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+  OIDC_AUTO_REGISTER: ${OIDC_AUTO_REGISTER}
+  OIDC_EXISTING_USER_LINK_MODE: ${OIDC_EXISTING_USER_LINK_MODE}
   # Quoted: an unquoted `off` is a YAML boolean, and podman-compose would then
   # pass "False" to Postgres and to the backend.
   DB_JIT: "off"
