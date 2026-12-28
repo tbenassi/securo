@@ -25,6 +25,8 @@ from app.models.budget import Budget
 from app.models.import_log import ImportLog
 from app.models.asset import Asset
 from app.models.asset_group import AssetGroup
+from app.models.asset_income import AssetIncome
+from app.models.asset_split_suggestion import AssetSplitSuggestion
 from app.models.asset_transaction import AssetTransaction
 from app.models.asset_value import AssetValue
 from app.models.custom_benchmark import CustomBenchmark, CustomBenchmarkComponent
@@ -110,6 +112,8 @@ __all__ = [
     "ImportLog",
     "Asset",
     "AssetGroup",
+    "AssetIncome",
+    "AssetSplitSuggestion",
     "AssetTransaction",
     "AssetValue",
     "CustomBenchmark",

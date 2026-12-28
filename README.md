@@ -23,7 +23,9 @@ Securo is an open-source finance manager for your personal life and your small b
 </p>
 
 <p align="center">
-📱 <strong>Android app (beta):</strong> a native client for your Securo server. Build it from <a href="https://github.com/securo-finance/securo-android-app">securo-android-app</a>. iOS is in the works.
+  <a href="https://play.google.com/store/apps/details?id=com.usesecuro.securoapp"><img src="docs/badges/google-play.png" height="48" alt="Get it on Google Play" /></a>
+  &nbsp;
+  <img src="docs/badges/app-store-coming-soon.svg" height="48" alt="Coming soon on the App Store" />
 </p>
 
 ## Quick Start
@@ -60,6 +62,7 @@ Open [http://localhost:3000](http://localhost:3000) and create an account. That'
 - Asset management with valuation tracking and growth rules
 - Portfolio performance: time-weighted returns, compared against market indices from Yahoo Finance and the Índice DI from the Central Bank of Brazil (Ipeadata as a fallback). These are only contacted when you search for or compare against an index; `PERFORMANCE_BENCHMARKS_ENABLED=false` turns them off
 - Holdings added after they were bought can have the missing days filled in from their symbol's daily closes on Yahoo Finance, on request, so their value and return follow the market from the first purchase.
+- When a refresh sees a holding's price jump by a ratio a stock split explains, Securo suggests the split on the holding, with the units and average price it would give. It asks Yahoo Finance for that symbol's closes and splits only then, and records nothing until you confirm.
 - Reports: Net Worth and Income vs Expenses with category sparklines
 - Notifications in the app for what needs you, each kind on or off per person
 - Multi-currency support with automatic FX conversion

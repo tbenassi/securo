@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_timezone, app_today
 from app.models.asset import ASSET_PRICE_DECIMALS, ASSET_QUANTITY_DECIMALS, Asset
+from app.models.asset_split_suggestion import AssetSplitSuggestion
 from app.models.asset_transaction import AssetTransaction
 from app.providers.market_price import MarketPriceProvider, get_market_price_provider
 from app.schemas.asset import (
@@ -33,7 +34,7 @@ from app.schemas.asset import (
     AssetTransactionRead,
     AssetTransactionUpdate,
 )
-from app.services import asset_service
+from app.services import asset_service, asset_split_detection
 from app.services.asset_group_service import ensure_group_in_workspace
 
 logger = logging.getLogger(__name__)
@@ -254,8 +255,8 @@ async def _load_txs(
 _USER_SOURCES = frozenset({"manual", "import"})
 
 
-def _raise_if_provider_trade(tx: AssetTransaction) -> None:
-    if tx.source not in _USER_SOURCES:
+def _raise_if_provider_trade(tx: AssetTransaction, asset: Asset) -> None:
+    if tx.source not in _USER_SOURCES and asset.connection_id is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="This trade comes from a connected bank and its sync keeps it up to date.",
@@ -460,6 +461,9 @@ async def recompute_and_cache(
         pos["cost_basis"].quantize(Decimal("0.01")) if pos["units"] > 0 else None
     )
     asset.purchase_date = pos["first_buy"]
+    # A split recorded here, by whatever route, answers a pending suggestion,
+    # and one deleted reopens it.
+    await asset_split_detection.settle_recorded(session, asset, txs)
 
     if pos["units"] > 0:
         # Re-opened position (or still open): clear any prior full-exit marker.
@@ -492,7 +496,7 @@ def _tx_to_read(tx: AssetTransaction, asset: Optional[Asset] = None) -> AssetTra
         notes=tx.notes,
         old_units=tx.old_units,
         new_units=tx.new_units,
-        asset_name=asset.name if asset else None,
+        asset_name=(asset.display_name or asset.name) if asset else None,
         ticker=asset.ticker if asset else None,
         currency=asset.currency if asset else None,
         logo_url=asset.logo_url if asset else None,
@@ -651,7 +655,10 @@ async def add_transaction(
     asset_id: uuid.UUID,
     workspace_id: uuid.UUID,
     data: AssetTransactionCreate,
+    *,
+    answers: Optional[AssetSplitSuggestion] = None,
 ) -> Optional[AssetRead]:
+    """Record an entry. `answers` is the split suggestion this one confirms."""
     asset = await _lock_asset(session, asset_id, workspace_id)
     if asset is None:
         return None
@@ -694,6 +701,9 @@ async def add_transaction(
     _raise_if_too_large_to_store(ledger + [new_tx], asset)
     session.add(new_tx)
     await session.flush()
+    if answers is not None:
+        # Before the recompute, which reopens a suggestion whose split is gone.
+        answers.split_id = new_tx.id
     await recompute_and_cache(session, asset)
     await session.commit()
     return await asset_service.get_asset(session, asset.id, workspace_id)
@@ -713,7 +723,6 @@ async def update_transaction(
     tx = result.scalar_one_or_none()
     if tx is None:
         return None
-    _raise_if_provider_trade(tx)
     # Resolve and lock the holding before anything is read off the row or
     # mutated: a buy this request only adds a note to may have been edited down
     # to fewer units while it waited, and the checks below have to see the units
@@ -731,6 +740,7 @@ async def update_transaction(
     tx = await _reload_transaction(session, tx_id, workspace_id)
     if tx is None:
         return None
+    _raise_if_provider_trade(tx, asset)
     fields = data.model_dump(exclude_unset=True)
     if fields.keys() - {"notes"}:
         _raise_if_synced(asset)
@@ -800,7 +810,6 @@ async def delete_transaction(
     tx = result.scalar_one_or_none()
     if tx is None:
         return None
-    _raise_if_provider_trade(tx)
     # Asset lock first, as in update_transaction and delete_asset: the delete
     # of the entry flushes after it, never before.
     asset = await _lock_asset(session, tx.asset_id, workspace_id)
@@ -812,6 +821,7 @@ async def delete_transaction(
     tx = await _reload_transaction(session, tx_id, workspace_id)
     if tx is None:
         return None
+    _raise_if_provider_trade(tx, asset)
     others = [t for t in await _load_txs(session, tx.asset_id, refresh=True) if t.id != tx.id]
     # The recompute would clamp a sell that needed the entry's units, which
     # changes the realized gain and can close the holding.
